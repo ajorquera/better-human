@@ -14,10 +14,8 @@ const MIGRATIONS_FOLDER = resolve(process.cwd(), "drizzle");
  * overridable via `DATABASE_PATH` so tests (and other environments) can point at
  * a temp file. `:memory:` is passed through untouched.
  */
-function resolveDbPath(): string {
-  const configured = process.env.DATABASE_PATH;
-  if (configured) return configured;
-  return resolve(process.cwd(), "data", "app.db");
+export function resolveDbPath(): string {
+  return process.env.DATABASE_PATH ?? resolve(process.cwd(), "data", "app.db");
 }
 
 /**
