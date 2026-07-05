@@ -87,6 +87,43 @@ button:hover {
   padding-top: 1.5rem;
 }
 
+.home-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.home-nav .pending {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.corpus-filters {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0 2rem;
+}
+
+.corpus-filters input[type="text"] {
+  flex: 1;
+}
+
+.corpus-filters select {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  background: #fff;
+}
+
+.corpus-filters button {
+  margin-top: 0;
+}
+
 .recent {
   list-style: none;
   padding: 0;

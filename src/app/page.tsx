@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { listRecentDocuments } from "@/db/documents";
+import { countPendingApprovals } from "@/db/profile";
+import { JournalEditor } from "./journal/new/editor";
 
-// Home: entry point into the daily loop. This slice shows quick-capture access
-// and recent documents; the pending-approval count arrives with the Profile slice.
+// Home: entry point into the daily loop (write, review, approve). Shows an
+// inline quick-capture box, recent documents, and a pending-approval count.
 export const dynamic = "force-dynamic";
 
 function formatDate(iso: string): string {
@@ -12,13 +14,19 @@ function formatDate(iso: string): string {
 
 export default function HomePage() {
   const recent = listRecentDocuments(10);
+  const pending = countPendingApprovals();
 
   return (
     <>
       <h1>Better Human</h1>
-      <p>
-        <Link href="/journal/new">✍️ Write a Journal Entry</Link>
-      </p>
+      <nav className="home-nav">
+        <Link href="/corpus">📚 Browse the Corpus</Link>
+        {/* The approval queue slice lands later; the count reads 0 until then. */}
+        <span className="pending">Pending approvals: {pending}</span>
+      </nav>
+
+      <h2>Quick capture</h2>
+      <JournalEditor />
 
       <h2>Recent documents</h2>
       {recent.length === 0 ? (
