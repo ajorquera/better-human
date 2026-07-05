@@ -101,3 +101,60 @@ button:hover {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.tab {
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-weight: 600;
+}
+
+.tab:hover {
+  filter: none;
+  color: var(--fg);
+}
+
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.claims {
+  list-style: none;
+  padding: 0;
+}
+
+.claims > li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.claims summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.citations {
+  list-style: none;
+  padding: 0.5rem 0 0;
+}
+
+.citations blockquote {
+  margin: 0.4rem 0 0.2rem;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+  font-style: italic;
+}
