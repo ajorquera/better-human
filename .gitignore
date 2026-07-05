@@ -1,3 +1,17 @@
 node_modules/
 
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# Local corpus: SQLite DB + raw file copies live here, never committed.
+data/
+
+# Environment / secrets
 .env
+.env.local
+.env*.local
+
+# TS build cache
+*.tsbuildinfo
