@@ -33,6 +33,11 @@ export interface SeedReport {
   byDomain: Record<Domain, number>;
 }
 
+/** A zeroed per-Domain counter, derived from the schema so new Domains flow in. */
+export function emptyDomainCounts(): Record<Domain, number> {
+  return Object.fromEntries(domain.map((d) => [d, 0])) as Record<Domain, number>;
+}
+
 /** Map a lowercased Domain name back to its canonical form. */
 const DOMAIN_BY_NAME = new Map(domain.map((d) => [d.toLowerCase(), d] as const));
 
@@ -105,7 +110,7 @@ export async function seedProfile(vaultDir: string, relPaths: string[]): Promise
   const report: SeedReport = {
     claims: 0,
     claimDuplicates: 0,
-    byDomain: { Identity: 0, Psychology: 0, Relationships: 0, Health: 0, Work: 0, Growth: 0 },
+    byDomain: emptyDomainCounts(),
   };
 
   // Idempotency: profile files already represented as seeded claims are skipped.

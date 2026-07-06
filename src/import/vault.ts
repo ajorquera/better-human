@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { getDb } from "@/db";
 import { domain, sourceDocuments, type Domain, type SourceDocumentType } from "@/db/schema";
-import { seedProfile } from "./seed";
+import { emptyDomainCounts, seedProfile } from "./seed";
 
 /**
  * One-time vault importer (per ADR 0001: import once, no ongoing sync). Given a
@@ -152,7 +152,7 @@ export async function importVault(vaultDir: string): Promise<ImportReport> {
     byType: { journal: 0, therapy: 0, upload: 0, import: 0 },
     claims: 0,
     claimDuplicates: 0,
-    byDomain: { Identity: 0, Psychology: 0, Relationships: 0, Health: 0, Work: 0, Growth: 0 },
+    byDomain: emptyDomainCounts(),
   };
 
   // Idempotency: gather the source_paths already in the Corpus.

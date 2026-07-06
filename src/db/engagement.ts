@@ -16,7 +16,7 @@ export function saveEngagementRules(sourcePath: string, content: string): void {
 }
 
 /**
- * The engagement rules the Companion loads into its system prompt, newest first
+ * The engagement rules the Companion loads into its system prompt, oldest first
  * and joined into one block. Empty string when the vault had no `index.md`.
  */
 export function getEngagementRules(): string {
