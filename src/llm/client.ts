@@ -19,7 +19,7 @@ export interface LLMClient {
   complete(params: LLMCompleteParams): Promise<string>;
 }
 
-/** Env var holding the model id; falls back to the PRD's default. */
+/** Default model id, used when `ANTHROPIC_MODEL` is not set; the PRD's default. */
 const DEFAULT_MODEL = "claude-sonnet-5";
 
 /**
