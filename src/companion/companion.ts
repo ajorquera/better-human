@@ -142,8 +142,8 @@ export async function runCompanion(
   onToken: (delta: string) => void,
 ): Promise<string> {
   const system = buildSystemPrompt();
-  const client = getLLMClient();
-  if (!client.streamTurn) {
+  const { streamTurn } = getLLMClient();
+  if (!streamTurn) {
     throw new Error("the active LLM client does not support streaming tool use");
   }
 
@@ -161,7 +161,7 @@ export async function runCompanion(
   };
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const result = await client.streamTurn!({ system, messages, tools: COMPANION_TOOLS }, emit);
+    const result = await streamTurn({ system, messages, tools: COMPANION_TOOLS }, emit);
 
     const assistantContent: LLMContentBlock[] = [];
     if (result.text) assistantContent.push({ type: "text", text: result.text });
