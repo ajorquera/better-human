@@ -66,20 +66,22 @@ describe("corpus library route", () => {
     expect(documents.every((d) => d.type === "journal")).toBe(true);
   });
 
-  it("filters by document type", async () => {
+  it("filters by every document type", async () => {
     await captureJournal("Journal one", "A journal about work.");
     await seedDocument("therapy", "Session notes", "Therapy session about work.");
+    await seedDocument("upload", "Uploaded file", "Uploaded thoughts on work.");
     await seedDocument("import", "Old vault file", "Imported thoughts on work.");
 
     const all = await getCorpus();
-    expect(all.documents).toHaveLength(3);
+    expect(all.documents).toHaveLength(4);
 
-    const journals = await getCorpus("?type=journal");
-    expect(journals.documents).toHaveLength(1);
-    expect(journals.documents[0].type).toBe("journal");
-
-    const therapy = await getCorpus("?type=therapy");
-    expect(therapy.documents.map((d) => d.title)).toEqual(["Session notes"]);
+    // Each of the four Source Document types filters down to exactly its row.
+    const byType = { journal: "Journal one", therapy: "Session notes", upload: "Uploaded file", import: "Old vault file" };
+    for (const [type, title] of Object.entries(byType)) {
+      const filtered = await getCorpus(`?type=${type}`);
+      expect(filtered.documents.map((d) => d.type)).toEqual([type]);
+      expect(filtered.documents.map((d) => d.title)).toEqual([title]);
+    }
   });
 
   it("full-text searches via FTS5", async () => {
