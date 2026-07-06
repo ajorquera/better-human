@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { listDocuments } from "@/db/documents";
 import { sourceDocumentType, type SourceDocumentType } from "@/db/schema";
+import { DocumentList } from "../document-list";
 
 // Corpus library: browse every Source Document, filter by type, full-text
 // search via FTS5. Server-rendered; the filter form is a plain GET so state
 // lives in the URL and needs no client JS.
 export const dynamic = "force-dynamic";
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString();
-}
 
 function parseType(value: string | string[] | undefined): SourceDocumentType | undefined {
   return typeof value === "string" && (sourceDocumentType as readonly string[]).includes(value)
@@ -54,16 +50,7 @@ export default async function CorpusPage({
           {q || type ? "No documents match your search." : "The Corpus is empty."}
         </p>
       ) : (
-        <ul className="recent">
-          {documents.map((doc) => (
-            <li key={doc.id}>
-              <Link href={`/documents/${doc.id}`}>{doc.title}</Link>
-              <div className="date">
-                {doc.type} · {formatDate(doc.authoredAt)}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <DocumentList documents={documents} />
       )}
     </>
   );
