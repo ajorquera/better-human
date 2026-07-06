@@ -211,3 +211,36 @@ button:hover {
   color: var(--muted);
   font-style: italic;
 }
+
+.claim-domain {
+  margin: 0 0 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.claim-text {
+  margin: 0 0 0.4rem;
+  font-weight: 500;
+}
+
+.claim-edit {
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.claim-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.claim-error {
+  margin: 0.4rem 0 0;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}

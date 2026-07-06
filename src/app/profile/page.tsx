@@ -1,13 +1,15 @@
-import { listApprovedProfile } from "@/db/profile";
+import { listApprovedProfile, listPendingClaims } from "@/db/profile";
+import { ApprovalQueue } from "./approval-queue";
 import { ProfileTabs } from "./tabs";
 
-// Read-only Profile: the living, distilled understanding of the Owner, shown as
-// six Domain tabs of approved claims. Approve/reject of proposed claims is a
-// later slice; this page never mutates.
+// The Profile: six Domain tabs of approved claims, plus the approval queue where
+// the Owner governs proposed Pattern Claims (approve / reject / edit-then-approve).
+// Approved claims join their Domain tab; rejected claims leave the Profile for good.
 export const dynamic = "force-dynamic";
 
 export default function ProfilePage() {
   const profile = listApprovedProfile();
+  const pending = listPendingClaims();
 
   return (
     <>
@@ -16,6 +18,12 @@ export default function ProfilePage() {
         Approved claims across the six Domains. Expand a claim to see its citations.
       </p>
       <ProfileTabs profile={profile} />
+
+      <h2>Approval queue ({pending.length})</h2>
+      <p className="doc-meta">
+        High-stakes Pattern Claims wait here until you approve, reject, or edit them.
+      </p>
+      <ApprovalQueue pending={pending} />
     </>
   );
 }
