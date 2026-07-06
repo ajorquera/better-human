@@ -18,6 +18,8 @@ export default function HomePage() {
       <h1>Better Human</h1>
       <p>
         <Link href="/journal/new">✍️ Write a Journal Entry</Link>
+        {" · "}
+        <Link href="/corpus">📚 Browse the Corpus</Link>
       </p>
 
       <h2>Recent documents</h2>

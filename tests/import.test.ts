@@ -145,6 +145,27 @@ describe("vault importer", () => {
     expect(text).toMatch(/4/);
   });
 
+  it("imported documents appear in the Corpus library, filterable by type", async () => {
+    const { importVault } = await import("@/import/vault");
+    const { listCorpus } = await import("@/db/documents");
+
+    importVault(vaultDir);
+
+    // The whole Corpus is listed by default.
+    const all = listCorpus();
+    expect(all).toHaveLength(4);
+    expect(all.map((d) => d.type).sort()).toEqual(["journal", "journal", "therapy", "therapy"]);
+
+    // Filtering by type narrows the library to one document type.
+    const therapyOnly = listCorpus({ type: "therapy" });
+    expect(therapyOnly).toHaveLength(2);
+    expect(therapyOnly.every((d) => d.type === "therapy")).toBe(true);
+
+    const journalOnly = listCorpus({ type: "journal" });
+    expect(journalOnly).toHaveLength(2);
+    expect(journalOnly.every((d) => d.type === "journal")).toBe(true);
+  });
+
   it("imported documents are readable via the document view route", async () => {
     const { importVault } = await import("@/import/vault");
     const { GET } = await import("@/app/api/documents/[id]/route");

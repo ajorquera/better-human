@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "./index";
-import { sourceDocuments, type SourceDocument } from "./schema";
+import { sourceDocuments, type SourceDocument, type SourceDocumentType } from "./schema";
 
 export interface CreateJournalEntryInput {
   title: string;
@@ -39,5 +39,26 @@ export function listRecentDocuments(limit = 20): SourceDocument[] {
     .from(sourceDocuments)
     .orderBy(desc(sourceDocuments.createdAt), desc(sourceDocuments.id))
     .limit(limit)
+    .all();
+}
+
+export interface CorpusQuery {
+  /** Restrict the library to a single document type; omit for the whole Corpus. */
+  type?: SourceDocumentType;
+}
+
+/**
+ * The Corpus library view: all Source Documents (imported or Owner-written),
+ * newest authored first, optionally narrowed to a single type. Unlike the home
+ * feed this is not capped — the library shows the entire Corpus.
+ */
+export function listCorpus(query: CorpusQuery = {}): SourceDocument[] {
+  const db = getDb();
+  const base = db.select().from(sourceDocuments);
+  const filtered = query.type
+    ? base.where(eq(sourceDocuments.type, query.type))
+    : base;
+  return filtered
+    .orderBy(desc(sourceDocuments.authoredAt), desc(sourceDocuments.id))
     .all();
 }
