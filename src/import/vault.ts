@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { getDb } from "@/db";
-import { sourceDocuments, type SourceDocumentType } from "@/db/schema";
+import { domain, sourceDocuments, type Domain, type SourceDocumentType } from "@/db/schema";
+import { seedProfile } from "./seed";
 
 /**
  * One-time vault importer (per ADR 0001: import once, no ongoing sync). Given a
@@ -15,9 +16,10 @@ import { sourceDocuments, type SourceDocumentType } from "@/db/schema";
  * `processed.md`) are skipped. Idempotency is keyed on `source_path`, so
  * re-running after a partial failure duplicates nothing.
  *
- * Vault profile files are NOT converted to claims here — that is a later slice;
- * this pass only imports documents. Profile files classify as neither journal
- * nor therapy and are therefore skipped.
+ * After documents are imported, the Owner's hand-maintained vault profile files
+ * are seeded into approved Profile claims (see `./seed`) and the vault's
+ * `index.md` is stored as the Companion's engagement rules — both steps are
+ * idempotent, so re-running duplicates neither documents nor claims.
  */
 
 export interface ImportReport {
@@ -25,6 +27,12 @@ export interface ImportReport {
   duplicates: number;
   skipped: number;
   byType: Record<SourceDocumentType, number>;
+  /** Total Profile claims seeded from vault profile files this run. */
+  claims: number;
+  /** Profile files skipped because they were already seeded. */
+  claimDuplicates: number;
+  /** Seeded claim counts per Domain. */
+  byDomain: Record<Domain, number>;
 }
 
 /** Files we never import: images/audio/video attachments and medical PDFs. */
@@ -133,13 +141,18 @@ function deriveTitle(content: string, relPath: string): string {
     .trim();
 }
 
-export function importVault(vaultDir: string): ImportReport {
+export async function importVault(vaultDir: string): Promise<ImportReport> {
   const db = getDb();
+  const relPaths = walk(vaultDir).sort();
+
   const report: ImportReport = {
     imported: 0,
     duplicates: 0,
     skipped: 0,
     byType: { journal: 0, therapy: 0, upload: 0, import: 0 },
+    claims: 0,
+    claimDuplicates: 0,
+    byDomain: { Identity: 0, Psychology: 0, Relationships: 0, Health: 0, Work: 0, Growth: 0 },
   };
 
   // Idempotency: gather the source_paths already in the Corpus.
@@ -151,7 +164,7 @@ export function importVault(vaultDir: string): ImportReport {
       .map((r) => r.sourcePath),
   );
 
-  for (const relPath of walk(vaultDir).sort()) {
+  for (const relPath of relPaths) {
     const type = classify(relPath);
     if (!type) {
       report.skipped += 1;
@@ -179,10 +192,17 @@ export function importVault(vaultDir: string): ImportReport {
     report.byType[type] += 1;
   }
 
+  // Seed the Profile from the vault profile files + store the engagement rules.
+  // Runs after documents are imported so date-referenced citations can resolve.
+  const seed = await seedProfile(vaultDir, relPaths);
+  report.claims = seed.claims;
+  report.claimDuplicates = seed.claimDuplicates;
+  report.byDomain = seed.byDomain;
+
   return report;
 }
 
-/** Human-readable import report: counts per document type plus totals. */
+/** Human-readable import report: counts per document type, then per Domain. */
 export function formatReport(report: ImportReport): string {
   const lines = [
     "Vault import complete.",
@@ -191,6 +211,9 @@ export function formatReport(report: ImportReport): string {
     `  imported:  ${report.imported}`,
     `  duplicates: ${report.duplicates} (already in Corpus)`,
     `  skipped:   ${report.skipped} (attachments, PDFs, plumbing)`,
+    "",
+    `Profile seeded: ${report.claims} claims`,
+    ...domain.map((d) => `  ${d}: ${report.byDomain[d]}`),
   ];
   return lines.join("\n");
 }

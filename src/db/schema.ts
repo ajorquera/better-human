@@ -56,6 +56,10 @@ export const profileClaims = sqliteTable("profile_claims", {
   tier: text("tier", { enum: claimTier }).notNull(),
   status: text("status", { enum: claimStatus }).notNull(),
   text: text("text").notNull(),
+  // Set for claims seeded from a vault profile file (the file's vault-relative
+  // path); null for claims distilled from Journal Entries. It is the idempotency
+  // key for seeding: a profile file already represented here is never re-seeded.
+  sourcePath: text("source_path"),
   createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -84,3 +88,21 @@ export const claimCitations = sqliteTable("claim_citations", {
 
 export type ClaimCitation = typeof claimCitations.$inferSelect;
 export type NewClaimCitation = typeof claimCitations.$inferInsert;
+
+/**
+ * Engagement rules — the Owner's vault `index.md`, stored verbatim so the
+ * Companion can load it into its system prompt. This is configuration for how
+ * the AI talks to the Owner, NOT a claim about him, so it lives outside
+ * `profile_claims`. Keyed on `source_path` for idempotent re-import.
+ */
+export const engagementRules = sqliteTable("engagement_rules", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  sourcePath: text("source_path").notNull().unique(),
+  content: text("content").notNull(),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export type EngagementRule = typeof engagementRules.$inferSelect;
+export type NewEngagementRule = typeof engagementRules.$inferInsert;

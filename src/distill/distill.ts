@@ -10,6 +10,7 @@ import {
   type SourceDocument,
 } from "@/db/schema";
 import { getLLMClient } from "@/llm/client";
+import { extractJsonObject } from "@/llm/json";
 
 /**
  * The contract the model must return: a set of proposed Profile claims, each
@@ -69,18 +70,6 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-/** Extract the first JSON object from the model's text (tolerant of code fences). */
-function extractJson(text: string): unknown {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const candidate = fenced ? fenced[1] : text;
-  const start = candidate.indexOf("{");
-  const end = candidate.lastIndexOf("}");
-  if (start === -1 || end === -1 || end < start) {
-    throw new Error("distillation: no JSON object found in model output");
-  }
-  return JSON.parse(candidate.slice(start, end + 1));
-}
-
 /**
  * Distill a single Journal Entry into Profile updates. Loads the current
  * approved Profile, asks the LLM to propose claims, then writes them for real:
@@ -102,7 +91,7 @@ export async function distillJournalEntry(entry: SourceDocument): Promise<void> 
     prompt: buildPrompt(entry, approved),
   });
 
-  const { claims } = distillationResponseSchema.parse(extractJson(raw));
+  const { claims } = distillationResponseSchema.parse(extractJsonObject(raw));
 
   // Enforce traceability: a citation only counts if its excerpt is a verbatim
   // quote from this entry. Drop invented excerpts, and skip any claim the model

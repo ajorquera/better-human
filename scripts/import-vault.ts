@@ -17,7 +17,7 @@ function cloneVault(repo: string): string {
   return dest;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
   let vaultDir: string;
 
@@ -30,7 +30,7 @@ function main(): void {
     if (!vaultDir) throw new Error("usage: import:vault -- <local-vault-dir>");
   }
 
-  const report = importVault(vaultDir);
+  const report = await importVault(vaultDir);
   console.log(formatReport(report));
 }
 

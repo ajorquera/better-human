@@ -54,15 +54,21 @@ function buildFixtureVault(): void {
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   tmpDir = mkdtempSync(join(tmpdir(), "better-human-import-"));
   vaultDir = join(tmpDir, "vault");
   mkdirSync(vaultDir, { recursive: true });
   process.env.DATABASE_PATH = join(tmpDir, "test.db");
   buildFixtureVault();
+  // Profile seeding runs through the LLM seam; these tests assert on document
+  // import, so a fake that proposes no claims keeps seeding a no-op.
+  const { setLLMClient } = await import("@/llm/client");
+  setLLMClient({ async complete() { return JSON.stringify({ claims: [] }); } });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  const { setLLMClient } = await import("@/llm/client");
+  setLLMClient(null);
   delete process.env.DATABASE_PATH;
   rmSync(tmpDir, { recursive: true, force: true });
 });
@@ -73,7 +79,7 @@ describe("vault importer", () => {
     const { getDb } = await import("@/db");
     const { sourceDocuments } = await import("@/db/schema");
 
-    const report = importVault(vaultDir);
+    const report = await importVault(vaultDir);
 
     expect(report.imported).toBe(4);
     expect(report.byType.journal).toBe(2);
@@ -107,7 +113,7 @@ describe("vault importer", () => {
     const { getDb } = await import("@/db");
     const { sourceDocuments } = await import("@/db/schema");
 
-    importVault(vaultDir);
+    await importVault(vaultDir);
 
     const paths = getDb()
       .select()
@@ -127,8 +133,8 @@ describe("vault importer", () => {
     const { getDb } = await import("@/db");
     const { sourceDocuments } = await import("@/db/schema");
 
-    importVault(vaultDir);
-    const second = importVault(vaultDir);
+    await importVault(vaultDir);
+    const second = await importVault(vaultDir);
 
     expect(second.imported).toBe(0);
     expect(second.duplicates).toBe(4);
@@ -138,7 +144,7 @@ describe("vault importer", () => {
   it("produces a printable import report with counts per document type", async () => {
     const { importVault, formatReport } = await import("@/import/vault");
 
-    const text = formatReport(importVault(vaultDir));
+    const text = formatReport(await importVault(vaultDir));
 
     expect(text).toContain("journal");
     expect(text).toContain("therapy");
@@ -149,7 +155,7 @@ describe("vault importer", () => {
     const { importVault } = await import("@/import/vault");
     const { listCorpus } = await import("@/db/documents");
 
-    importVault(vaultDir);
+    await importVault(vaultDir);
 
     // The whole Corpus is listed by default.
     const all = listCorpus();
@@ -171,7 +177,7 @@ describe("vault importer", () => {
     const { GET } = await import("@/app/api/documents/[id]/route");
     const { listRecentDocuments } = await import("@/db/documents");
 
-    importVault(vaultDir);
+    await importVault(vaultDir);
 
     const recent = listRecentDocuments(50);
     expect(recent).toHaveLength(4);
