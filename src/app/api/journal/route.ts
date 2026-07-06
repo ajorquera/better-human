@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createJournalEntry } from "@/db/documents";
+import { triggerDistillation } from "@/distill/distill";
 
 const journalEntrySchema = z.object({
   title: z.string().trim().min(1, "title is required"),
@@ -30,5 +31,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const doc = createJournalEntry(parsed.data);
+
+  // Fire-and-forget: distill the entry into Profile updates in the background.
+  // The save response below does not wait on the LLM call.
+  triggerDistillation(doc);
+
   return Response.json(doc, { status: 201 });
 }

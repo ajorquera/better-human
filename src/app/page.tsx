@@ -17,7 +17,7 @@ export default function HomePage() {
       <h1>Better Human</h1>
       <nav className="home-nav">
         <Link href="/corpus">📚 Browse the Corpus</Link>
-        {/* The approval queue slice lands later; the count reads 0 until then. */}
+        <Link href="/profile">🧭 View Profile</Link>
         <span className="pending">Pending approvals: {pending}</span>
       </nav>
 

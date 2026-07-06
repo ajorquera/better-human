@@ -23,6 +23,7 @@
     "vitest": "^4.1.9"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
     "better-sqlite3": "^12.11.1",
     "drizzle-orm": "^0.45.2",
     "marked": "^18.0.5",
