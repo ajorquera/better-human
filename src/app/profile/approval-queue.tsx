@@ -43,17 +43,17 @@ function PendingClaim({ claim }: { claim: ClaimWithCitations }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!res.ok) {
-        setError("Could not save that decision. Try again.");
-        setBusy(false);
+      if (res.ok) {
+        // Refresh the server component so the queue and Domain tabs reflect the
+        // change. Leave `busy` set: this row is about to leave the queue.
+        router.refresh();
         return;
       }
-      // Refresh the server component so the queue and Domain tabs reflect the change.
-      router.refresh();
     } catch {
-      setError("Could not save that decision. Try again.");
-      setBusy(false);
+      // Fall through to the shared error handling below.
     }
+    setError("Could not save that decision. Try again.");
+    setBusy(false);
   }
 
   return (
