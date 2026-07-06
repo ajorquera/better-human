@@ -18,6 +18,7 @@ export default function HomePage() {
       <nav className="home-nav">
         <Link href="/corpus">📚 Browse the Corpus</Link>
         <Link href="/profile">🧭 View Profile</Link>
+        <Link href="/chat">💬 Companion</Link>
         <span className="pending">Pending approvals: {pending}</span>
       </nav>
 

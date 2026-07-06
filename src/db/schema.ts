@@ -106,3 +106,44 @@ export const engagementRules = sqliteTable("engagement_rules", {
 
 export type EngagementRule = typeof engagementRules.$inferSelect;
 export type NewEngagementRule = typeof engagementRules.$inferInsert;
+
+/**
+ * Chats — a Companion conversation. Each Chat owns an ordered transcript of
+ * `chat_messages`. Transcripts persist across sessions and are revisitable. Per
+ * the PRD's governance boundary, Chat transcripts are NOT distilled into the
+ * Profile in v1 — only Journal Entries and uploads feed distillation.
+ */
+export const chats = sqliteTable("chats", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export type Chat = typeof chats.$inferSelect;
+export type NewChat = typeof chats.$inferInsert;
+
+export const chatMessageRole = ["user", "assistant"] as const;
+export type ChatMessageRole = (typeof chatMessageRole)[number];
+
+/**
+ * Chat messages — one turn of a Companion conversation. `content` is the visible
+ * text of the turn (the user's message, or the Companion's streamed answer). The
+ * agentic tool-use scaffolding (search/read tool calls and their results) is not
+ * persisted; only the final visible transcript is.
+ */
+export const chatMessages = sqliteTable("chat_messages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  chatId: integer("chat_id")
+    .notNull()
+    .references(() => chats.id),
+  role: text("role", { enum: chatMessageRole }).notNull(),
+  content: text("content").notNull(),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type NewChatMessage = typeof chatMessages.$inferInsert;
