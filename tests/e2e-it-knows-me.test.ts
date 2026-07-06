@@ -242,8 +242,8 @@ describe('v1 "It knows me" — end to end', () => {
     setLLMClient(client);
 
     const { POST: postChat } = await import("@/app/api/chats/route");
-    const chatId = (await (await postChat(new Request("http://localhost/api/chats", { method: "POST" }))).json())
-      .id as number;
+    const chatRes = await postChat(new Request("http://localhost/api/chats", { method: "POST" }));
+    const chatId = (await chatRes.json()).id as number;
 
     const { POST: postMessage } = await import("@/app/api/chats/[id]/messages/route");
     const streamRes = await postMessage(
