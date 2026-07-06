@@ -54,23 +54,20 @@ function extname(name: string): string {
  * as journal or therapy are imported.
  */
 export function classify(relPath: string): SourceDocumentType | null {
-  const segments = relPath.split(/[\\/]/);
-  const name = segments[segments.length - 1];
-  const lowerSegments = segments.map((s) => s.toLowerCase());
+  const lowerSegments = relPath.split(/[\\/]/).map((s) => s.toLowerCase());
+  const name = lowerSegments[lowerSegments.length - 1];
 
   // Vault plumbing.
   if (lowerSegments.includes(".claude")) return null;
-  if (name.toLowerCase() === "processed.md") return null;
-  if (name.toLowerCase() === "index.md") return null;
+  if (name === "processed.md" || name === "index.md") return null;
 
-  // Attachments and medical PDFs.
-  if (SKIP_EXTENSIONS.has(extname(name))) return null;
-
-  // Only markdown documents are part of the Corpus.
-  if (extname(name) !== ".md") return null;
+  // Attachments and medical PDFs; only markdown is part of the Corpus.
+  const ext = extname(name);
+  if (SKIP_EXTENSIONS.has(ext)) return null;
+  if (ext !== ".md") return null;
 
   // A *session* file is therapy regardless of its directory.
-  if (name.toLowerCase().includes("session")) return "therapy";
+  if (name.includes("session")) return "therapy";
   if (lowerSegments.some((s) => s.includes("therapy"))) return "therapy";
   if (lowerSegments.some((s) => s.includes("journal"))) return "journal";
 
