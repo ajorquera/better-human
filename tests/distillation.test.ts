@@ -123,6 +123,66 @@ describe("distillation pipeline", () => {
     expect(llmResolved).toBe(true);
   });
 
+  it("drops citations whose excerpt is not verbatim in the entry, and skips claims left uncited", async () => {
+    const { setLLMClient } = await import("@/llm/client");
+    const { waitForDistillations } = await import("@/distill/distill");
+    const { getDb } = await import("@/db");
+    const { profileClaims, claimCitations } = await import("@/db/schema");
+
+    // The fake invents excerpts the Owner never wrote. Traceability must reject
+    // them: a claim keeps only its real citations, and a claim with none survives
+    // nowhere in the Profile.
+    setLLMClient({
+      async complete() {
+        return JSON.stringify({
+          claims: [
+            {
+              domain: "Work",
+              tier: "auto",
+              // One real excerpt, one fabricated — only the real one may persist.
+              text: "Ships work under pressure.",
+              citations: [
+                { excerpt: "shipped the release" },
+                { excerpt: "this excerpt was never written" },
+              ],
+            },
+            {
+              domain: "Psychology",
+              tier: "pattern",
+              // Entirely fabricated citation — the whole claim must be skipped.
+              text: "Fabricated trait with no basis in the entry.",
+              citations: [{ excerpt: "a line the owner never typed" }],
+            },
+          ],
+        });
+      },
+    });
+
+    const res = await postJournal({
+      title: "Release day",
+      content: "Long day but I shipped the release. Relieved it's out.",
+    });
+    expect(res.status).toBe(201);
+    const created = await res.json();
+    await waitForDistillations();
+
+    const db = getDb();
+    const claims = db.select().from(profileClaims).all();
+    // Only the claim with a real citation survives; the fully-fabricated one is gone.
+    expect(claims).toHaveLength(1);
+    expect(claims[0].domain).toBe("Work");
+
+    const cites = db
+      .select()
+      .from(claimCitations)
+      .where(eq(claimCitations.claimId, claims[0].id))
+      .all();
+    // The fabricated excerpt was dropped; only the verbatim one remains.
+    expect(cites).toHaveLength(1);
+    expect(cites[0].excerpt).toBe("shipped the release");
+    expect(cites[0].documentId).toBe(created.id);
+  });
+
   it("only approved claims surface on the Profile, grouped into all six Domains with citations", async () => {
     const { setLLMClient } = await import("@/llm/client");
     const { waitForDistillations } = await import("@/distill/distill");

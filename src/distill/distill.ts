@@ -64,6 +64,11 @@ function buildPrompt(entry: SourceDocument, approved: ProfileClaim[]): string {
   ].join("\n");
 }
 
+/** Normalize for verbatim comparison: lowercase and collapse runs of whitespace. */
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 /** Extract the first JSON object from the model's text (tolerant of code fences). */
 function extractJson(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -98,10 +103,24 @@ export async function distillJournalEntry(entry: SourceDocument): Promise<void> 
   });
 
   const { claims } = distillationResponseSchema.parse(extractJson(raw));
-  if (claims.length === 0) return;
+
+  // Enforce traceability: a citation only counts if its excerpt is a verbatim
+  // quote from this entry. Drop invented excerpts, and skip any claim the model
+  // proposed with no real citation left — no claim enters the Profile unless it
+  // traces back to the Owner's own words.
+  const entryText = normalize(entry.content);
+  const grounded = claims
+    .map((claim) => ({
+      claim,
+      citations: claim.citations.filter((cite) =>
+        entryText.includes(normalize(cite.excerpt)),
+      ),
+    }))
+    .filter(({ citations }) => citations.length > 0);
+  if (grounded.length === 0) return;
 
   db.transaction((tx) => {
-    for (const claim of claims) {
+    for (const { claim, citations } of grounded) {
       const inserted = tx
         .insert(profileClaims)
         .values({
@@ -115,7 +134,7 @@ export async function distillJournalEntry(entry: SourceDocument): Promise<void> 
 
       tx.insert(claimCitations)
         .values(
-          claim.citations.map((cite) => ({
+          citations.map((cite) => ({
             claimId: inserted.id,
             documentId: entry.id,
             excerpt: cite.excerpt,
